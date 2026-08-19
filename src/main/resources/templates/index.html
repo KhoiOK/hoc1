@@ -1,0 +1,442 @@
+<!DOCTYPE html>
+<html lang="vi" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Upload Ảnh</title>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            display: flex;
+            flex-direction: column;
+            padding: 20px;
+        }
+        .header {
+            background: white;
+            border-radius: 15px;
+            box-shadow: 0 5px 20px rgba(0, 0, 0, 0.2);
+            padding: 20px 30px;
+            margin-bottom: 20px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+        .header-left { font-size: 1.3rem; color: #333; font-weight: 600; }
+        .header-right { display: flex; align-items: center; gap: 20px; }
+        .user-info { display: flex; align-items: center; gap: 10px; color: #666; }
+        .user-name { font-weight: 600; color: #667eea; }
+        .logout-btn {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            border: none;
+            padding: 10px 20px;
+            border-radius: 8px;
+            cursor: pointer;
+            font-weight: 600;
+            transition: transform 0.2s ease, box-shadow 0.2s ease;
+            text-decoration: none;
+            display: inline-block;
+        }
+        .logout-btn:hover { transform: translateY(-2px); box-shadow: 0 5px 15px rgba(102, 126, 234, 0.4); }
+        .logout-btn:active { transform: translateY(0); }
+        .main-content { flex: 1; display: flex; justify-content: center; align-items: flex-start; }
+        .container {
+            background: white;
+            border-radius: 15px;
+            box-shadow: 0 10px 40px rgba(0, 0, 0, 0.3);
+            max-width: 1100px;
+            width: 100%;
+            padding: 40px;
+        }
+        h1 { color: #333; margin-bottom: 30px; text-align: center; font-size: 2.5rem; }
+        .upload-section {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            border-radius: 10px;
+            padding: 40px;
+            margin-bottom: 30px;
+            color: white;
+        }
+        .form-group { margin-bottom: 20px; }
+        label { display: block; margin-bottom: 10px; font-weight: 600; font-size: 1.1rem; }
+        .file-input-wrapper { position: relative; display: inline-block; width: 100%; }
+        input[type="file"] { display: none; }
+        .file-input-label {
+            display: block;
+            padding: 15px 25px;
+            background: rgba(255, 255, 255, 0.2);
+            border: 2px dashed white;
+            border-radius: 8px;
+            cursor: pointer;
+            text-align: center;
+            transition: all 0.3s ease;
+            font-weight: 500;
+        }
+        .file-input-label:hover { background: rgba(255, 255, 255, 0.3); transform: translateY(-2px); }
+        .file-input-label.drag-over { background: rgba(255, 255, 255, 0.4); border-color: #ffeb3b; }
+        .submit-btn {
+            width: 100%;
+            padding: 15px;
+            background: white;
+            color: #667eea;
+            border: none;
+            border-radius: 8px;
+            font-size: 1.1rem;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            margin-top: 20px;
+        }
+        .submit-btn:hover { transform: translateY(-2px); box-shadow: 0 5px 15px rgba(0, 0, 0, 0.2); }
+        .submit-btn:active { transform: translateY(0); }
+        .message {
+            padding: 15px;
+            border-radius: 8px;
+            margin-bottom: 20px;
+            font-weight: 500;
+            animation: slideDown 0.3s ease;
+        }
+        @keyframes slideDown {
+            from { opacity: 0; transform: translateY(-20px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+        .message.success { background: #d4edda; color: #155724; border: 1px solid #c3e6cb; }
+        .message.warning { background: #fff3cd; color: #856404; border: 1px solid #ffeaa7; }
+        .message.error { background: #f8d7da; color: #721c24; border: 1px solid #f5c6cb; }
+        .gallery { margin-top: 40px; }
+        .gallery-title { font-size: 1.8rem; color: #333; margin-bottom: 20px; border-bottom: 3px solid #667eea; padding-bottom: 10px; }
+        .gallery-header {
+            display: flex; justify-content: space-between; align-items: center; gap: 15px; flex-wrap: wrap; margin-bottom: 20px;
+        }
+        .search-form { display: flex; gap: 10px; flex-wrap: wrap; align-items: center; }
+        .search-form input {
+            padding: 10px 14px; border: 1px solid #dfe3e8; border-radius: 8px; min-width: 240px; font-size: 1rem;
+        }
+        .search-form button, .clear-btn, .download-btn, .delete-btn, .rename-btn, .bulk-download-btn {
+            border: none; border-radius: 8px; cursor: pointer; font-weight: 600; transition: all 0.2s ease; text-decoration: none; display: inline-flex; align-items: center; justify-content: center;
+        }
+        .search-form button, .bulk-download-btn {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%); color: white; padding: 10px 15px;
+        }
+        .clear-btn {
+            background: #f3f4f6; color: #333; padding: 10px 14px;
+        }
+        .bulk-actions { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; }
+        .bulk-actions label {
+            display: inline-flex; align-items: center; gap: 8px; font-size: 0.95rem; color: #333; margin: 0;
+        }
+        .gallery-grid {
+            display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 20px;
+        }
+        .gallery-item {
+            position: relative; border-radius: 10px; overflow: hidden; box-shadow: 0 5px 15px rgba(0, 0, 0, 0.1);
+            transition: transform 0.3s ease; background: #fafafa;
+        }
+        .gallery-item:hover { transform: translateY(-5px); }
+        .image-select {
+            position: absolute; top: 10px; left: 10px; z-index: 2; background: rgba(255,255,255,0.8); border-radius: 8px; padding: 6px 8px;
+        }
+        .image-select input { width: 18px; height: 18px; accent-color: #667eea; }
+        .gallery-item img {
+            width: 100%; height: 200px; object-fit: cover; display: block; cursor: pointer;
+        }
+        .gallery-item img:hover { opacity: 0.9; }
+        .gallery-item-actions {
+            background: #fff; padding: 10px; display: flex; flex-direction: column; gap: 8px;
+        }
+        .rename-form { display: flex; gap: 8px; align-items: center; }
+        .rename-form input {
+            flex: 1; padding: 8px 10px; border: 1px solid #e2e8f0; border-radius: 6px;
+        }
+        .rename-btn { background: #4f46e5; color: white; padding: 8px 10px; font-size: 0.8rem; }
+        .download-btn { background: #10b981; color: white; padding: 8px 10px; font-size: 0.8rem; }
+        .delete-btn { background: #ef4444; color: white; padding: 8px 10px; font-size: 0.8rem; }
+        .download-btn:hover, .delete-btn:hover, .rename-btn:hover, .search-form button:hover, .clear-btn:hover, .bulk-download-btn:hover {
+            filter: brightness(1.05); transform: translateY(-1px);
+        }
+        .no-images {
+            text-align: center; padding: 40px 20px; color: #999; font-style: italic; font-size: 1.1rem;
+        }
+        .lightbox {
+            display: none; position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(0, 0, 0, 0.9); z-index: 1000; animation: fadeIn 0.3s ease;
+        }
+        .lightbox.active { display: flex; justify-content: center; align-items: center; }
+        @keyframes fadeIn { from { opacity: 0; } to { opacity: 1; } }
+        .lightbox-content { position: relative; max-width: 90%; max-height: 90%; animation: slideIn 0.3s ease; }
+        @keyframes slideIn { from { transform: scale(0.8); opacity: 0; } to { transform: scale(1); opacity: 1; } }
+        .lightbox-image { max-width: 100%; max-height: 85vh; object-fit: contain; border-radius: 10px; }
+        .lightbox-close {
+            position: absolute; top: 20px; right: 40px; font-size: 40px; font-weight: bold; color: white; cursor: pointer; background: rgba(0, 0, 0, 0.5); border: none; border-radius: 50%; width: 50px; height: 50px; display: flex; justify-content: center; align-items: center; transition: background 0.3s ease; z-index: 1001;
+        }
+        .lightbox-close:hover { background: rgba(0, 0, 0, 0.8); }
+        .lightbox-nav {
+            position: absolute; top: 50%; width: 100%; display: flex; justify-content: space-between; transform: translateY(-50%); pointer-events: none;
+        }
+        .lightbox-prev, .lightbox-next {
+            background: rgba(0, 0, 0, 0.5); color: white; border: none; font-size: 30px; padding: 15px 20px; cursor: pointer; border-radius: 5px; transition: background 0.3s ease; pointer-events: all;
+        }
+        .lightbox-prev:hover, .lightbox-next:hover { background: rgba(0, 0, 0, 0.8); }
+        .lightbox-info {
+            position: absolute; bottom: 20px; left: 50%; transform: translateX(-50%); background: rgba(0, 0, 0, 0.7); color: white; padding: 10px 20px; border-radius: 5px; text-align: center;
+        }
+        @media (max-width: 600px) {
+            .header { flex-direction: column; gap: 15px; text-align: center; }
+            .header-right { width: 100%; justify-content: center; }
+            .container { padding: 20px; }
+            h1 { font-size: 1.8rem; }
+            .gallery-grid { grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); }
+            .lightbox-prev, .lightbox-next { font-size: 20px; padding: 10px 15px; }
+            .lightbox-close { top: 10px; right: 20px; width: 40px; height: 40px; font-size: 30px; }
+        }
+    </style>
+</head>
+<body>
+    <div class="header">
+        <div class="header-left">📸 Ứng Dụng Upload Ảnh</div>
+        <div class="header-right">
+            <div class="user-info">
+                <span>👤 Xin chào:</span>
+                <span class="user-name" th:text="${username}"></span>
+            </div>
+            <form th:action="@{/logout}" method="post" style="margin: 0;">
+                <button type="submit" class="logout-btn">🚪 Đăng Xuất</button>
+            </form>
+        </div>
+    </div>
+
+    <div class="main-content">
+        <div class="container">
+            <h1>📸 Upload Ảnh</h1>
+
+            <div th:if="${message}" class="message" th:classappend="${messageType}">
+                <span th:text="${message}"></span>
+            </div>
+
+            <div class="upload-section">
+                <form th:action="@{/upload}" method="post" enctype="multipart/form-data" id="uploadForm">
+                    <div class="form-group">
+                        <label for="fileInput">Chọn ảnh để upload (JPG, PNG, GIF, WebP)</label>
+                        <div class="file-input-wrapper">
+                            <input type="file" id="fileInput" name="file" accept="image/*" required>
+                            <label for="fileInput" class="file-input-label" id="fileLabel">
+                                <span id="fileText">📁 Click để chọn ảnh hoặc kéo thả vào đây</span>
+                            </label>
+                        </div>
+                    </div>
+                    <button type="submit" class="submit-btn">🚀 Upload</button>
+                </form>
+            </div>
+
+            <div class="gallery">
+                <div class="gallery-header">
+                    <h2 class="gallery-title">📷 Thư viện ảnh</h2>
+                    <div class="search-form">
+                        <form th:action="@{/}" method="get">
+                            <input type="text" name="search" th:value="${search}" placeholder="Tìm kiếm ảnh theo tên...">
+                            <button type="submit">🔎 Tìm kiếm</button>
+                            <a th:if="${search != null and !#strings.isEmpty(search)}" th:href="@{/}" class="clear-btn">Xóa</a>
+                        </form>
+                    </div>
+                    <div class="bulk-actions" th:if="${!images.isEmpty()}">
+                        <label>
+                            <input type="checkbox" id="selectAll"> Chọn tất cả
+                        </label>
+                        <button type="button" id="downloadSelectedBtn" class="bulk-download-btn">📥 Tải đã chọn</button>
+                    </div>
+                </div>
+
+                <form id="downloadSelectedForm" th:action="@{/download-selected}" method="get" style="display: none;"></form>
+
+                <div th:if="${images.isEmpty()}" class="no-images">
+                    Chưa có ảnh nào. Hãy upload ảnh đầu tiên của bạn!
+                </div>
+
+                <div th:if="${!images.isEmpty()}" class="gallery-grid">
+                    <div th:each="image : ${images}" class="gallery-item">
+                        <label class="image-select">
+                            <input type="checkbox" class="image-checkbox" name="files" th:value="${image}">
+                        </label>
+                        <img th:src="@{/uploads/{image}(image=${image})}" th:alt="${image}" th:data-image="${image}" onclick="openLightbox(this)">
+                        <div class="gallery-item-actions">
+                            <a class="download-btn" th:href="@{/download/{image}(image=${image})}">⬇ Tải xuống</a>
+                            <form th:action="@{/rename/{image}(image=${image})}" method="post" class="rename-form">
+                                <input type="text" name="newName" th:value="${image}" required>
+                                <button type="submit" class="rename-btn">Đổi tên</button>
+                            </form>
+                            <form th:action="@{/delete/{image}(image=${image})}" method="post" onsubmit="return confirm('Bạn chắc chắn muốn xóa ảnh này?')">
+                                <button type="submit" class="delete-btn">🗑️ Xóa</button>
+                            </form>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div id="lightbox" class="lightbox">
+        <div class="lightbox-content">
+            <button class="lightbox-close" onclick="closeLightbox()">&times;</button>
+            <img id="lightbox-image" class="lightbox-image" src="" alt="">
+            <div class="lightbox-info">
+                <span id="lightbox-info-text"></span>
+            </div>
+            <div class="lightbox-nav">
+                <button class="lightbox-prev" onclick="prevImage()">&#10094;</button>
+                <button class="lightbox-next" onclick="nextImage()">&#10095;</button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        let currentImageIndex = 0;
+        let allImages = [];
+
+        function getAllImages() {
+            const images = document.querySelectorAll('.gallery-item img');
+            allImages = Array.from(images).map(img => ({
+                src: img.src,
+                alt: img.alt,
+                data: img.getAttribute('data-image')
+            }));
+        }
+
+        function openLightbox(imgElement) {
+            getAllImages();
+            const imageSrc = imgElement.src;
+            currentImageIndex = allImages.findIndex(img => img.src === imageSrc);
+
+            const lightbox = document.getElementById('lightbox');
+            const lightboxImage = document.getElementById('lightbox-image');
+            const infoText = document.getElementById('lightbox-info-text');
+
+            lightboxImage.src = imageSrc;
+            lightboxImage.alt = imgElement.alt;
+            infoText.textContent = `${currentImageIndex + 1} / ${allImages.length}`;
+            lightbox.classList.add('active');
+            document.body.style.overflow = 'hidden';
+        }
+
+        function closeLightbox() {
+            const lightbox = document.getElementById('lightbox');
+            lightbox.classList.remove('active');
+            document.body.style.overflow = 'auto';
+        }
+
+        function nextImage() {
+            currentImageIndex = (currentImageIndex + 1) % allImages.length;
+            updateLightboxImage();
+        }
+
+        function prevImage() {
+            currentImageIndex = (currentImageIndex - 1 + allImages.length) % allImages.length;
+            updateLightboxImage();
+        }
+
+        function updateLightboxImage() {
+            const lightboxImage = document.getElementById('lightbox-image');
+            const infoText = document.getElementById('lightbox-info-text');
+            const image = allImages[currentImageIndex];
+            lightboxImage.src = image.src;
+            lightboxImage.alt = image.alt;
+            infoText.textContent = `${currentImageIndex + 1} / ${allImages.length}`;
+        }
+
+        document.addEventListener('keydown', function(e) {
+            const lightbox = document.getElementById('lightbox');
+            if (lightbox.classList.contains('active')) {
+                if (e.key === 'ArrowRight') nextImage();
+                if (e.key === 'ArrowLeft') prevImage();
+                if (e.key === 'Escape') closeLightbox();
+            }
+        });
+
+        document.getElementById('lightbox').addEventListener('click', function(e) {
+            if (e.target === this) {
+                closeLightbox();
+            }
+        });
+
+        const fileLabel = document.getElementById('fileLabel');
+        const fileInput = document.getElementById('fileInput');
+        const fileText = document.getElementById('fileText');
+
+        ['dragenter', 'dragover', 'dragleave', 'drop'].forEach(eventName => {
+            fileLabel.addEventListener(eventName, preventDefaults, false);
+        });
+
+        function preventDefaults(e) {
+            e.preventDefault();
+            e.stopPropagation();
+        }
+
+        ['dragenter', 'dragover'].forEach(eventName => {
+            fileLabel.addEventListener(eventName, highlight, false);
+        });
+
+        ['dragleave', 'drop'].forEach(eventName => {
+            fileLabel.addEventListener(eventName, unhighlight, false);
+        });
+
+        function highlight() {
+            fileLabel.classList.add('drag-over');
+        }
+
+        function unhighlight() {
+            fileLabel.classList.remove('drag-over');
+        }
+
+        fileLabel.addEventListener('drop', handleDrop, false);
+
+        function handleDrop(e) {
+            const files = e.dataTransfer.files;
+            fileInput.files = files;
+            fileText.textContent = files[0].name;
+        }
+
+        fileInput.addEventListener('change', function() {
+            if (this.files && this.files[0]) {
+                fileText.textContent = this.files[0].name;
+            }
+        });
+
+        const selectAll = document.getElementById('selectAll');
+        const imageCheckboxes = document.querySelectorAll('.image-checkbox');
+        const downloadSelectedBtn = document.getElementById('downloadSelectedBtn');
+        const downloadSelectedForm = document.getElementById('downloadSelectedForm');
+
+        if (selectAll) {
+            selectAll.addEventListener('change', function() {
+                imageCheckboxes.forEach(checkbox => {
+                    checkbox.checked = this.checked;
+                });
+            });
+        }
+
+        if (downloadSelectedBtn) {
+            downloadSelectedBtn.addEventListener('click', function() {
+                const checked = Array.from(document.querySelectorAll('.image-checkbox:checked'));
+                if (checked.length === 0) {
+                    alert('Vui lòng chọn ít nhất một ảnh để tải xuống!');
+                    return;
+                }
+
+                const existingInputs = downloadSelectedForm.querySelectorAll('input[name="files"]');
+                existingInputs.forEach(input => input.remove());
+
+                checked.forEach(item => {
+                    const input = document.createElement('input');
+                    input.type = 'hidden';
+                    input.name = 'files';
+                    input.value = item.value;
+                    downloadSelectedForm.appendChild(input);
+                });
+
+                downloadSelectedForm.submit();
+            });
+        }
+    </script>
+</body>
+</html>
+
